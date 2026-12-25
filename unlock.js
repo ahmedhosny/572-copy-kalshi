@@ -2,6 +2,16 @@
 const get=id=>document.getElementById(id), select=s=>document.querySelector(s);
 const source='https://raw.githubusercontent.com/ahmedhosny/trading-dashboard/feed/report.bin';
 const subtle=crypto.subtle;
+const deviceLink=location.hash.slice(1);
+if(deviceLink)history.replaceState(null,'',location.pathname);
+const onboard='https://github.com/ahmedhosny/scratchpad/blob/trl572-replay-dec18/TRL-572-kalshi-copy-trading/dashboard/START.md';
+function needLink(){
+ if(!deviceLink){
+  const a=document.createElement('a');a.href=onboard;a.textContent='Get your private setup link on GitHub';
+  get('error').replaceChildren(a);
+  get('password').disabled=true;get('unlock').hidden=true;
+ }
+}
 let key=null, last='',url='',busy=false;
 async function storage(value){
  const db=await new Promise((resolve,reject)=>{
@@ -19,7 +29,7 @@ async function decrypt(bytes,pass,stored){
  const size=new DataView(bytes.buffer).getUint32(28);
  if(size<1000||size>4096)throw Error('format');
  if(!stored){
-  const base=await subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  const base=await subtle.importKey('raw',new TextEncoder().encode(deviceLink+':'+pass),'PBKDF2',false,['deriveKey']);
   const wrap=await subtle.deriveKey({name:'PBKDF2',salt:bytes.slice(0,16),iterations:1000000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   const privateBytes=await subtle.decrypt({name:'AES-GCM',iv:bytes.slice(16,28)},wrap,bytes.slice(32,32+size));
   stored=await subtle.importKey('pkcs8',privateBytes,{name:'RSA-OAEP',hash:'SHA-256'},false,['unwrapKey']);
@@ -55,11 +65,11 @@ async function load(pass,manual=true){
  }catch{
   status.textContent='Update failed · showing previous data';
   get('error').textContent=downloaded?'Unable to unlock. Check the password and try again.':'Snapshot unavailable. Please try again shortly.';
-  if(!last)key=null;
+  if(!last){key=null;needLink()}
  }finally{busy=false;get('unlock').disabled=false}
 }
 select('form').onsubmit=e=>{e.preventDefault();load(get('password').value)};
 get('refresh').onclick=()=>load('');
 get('lock').onclick=async()=>{try{await storage(null)}catch{alert('Clear site data in this browser to forget the saved key.')}location.reload()};
-storage().then(k=>{if(k&&!key&&!busy){key=k;load('')}}).catch(()=>{});
+storage().then(k=>{if(k&&!key&&!busy){key=k;load('')}else if(!k)needLink()}).catch(needLink);
 setInterval(()=>{if(key&&!document.hidden)load('',false)},900000);
