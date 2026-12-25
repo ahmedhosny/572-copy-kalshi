@@ -1,6 +1,6 @@
 'use strict';
 const get=id=>document.getElementById(id), select=s=>document.querySelector(s);
-const source='https://raw.githubusercontent.com/ahmedhosny/trading-dashboard/feed/report.bin';
+const source='https://raw.githubusercontent.com/ahmedhosny/572-copy-kalshi/feed/report.bin';
 const subtle=crypto.subtle;
 const deviceLink=location.hash.slice(1);
 if(deviceLink)history.replaceState(null,'',location.pathname);
