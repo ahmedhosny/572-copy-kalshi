@@ -58,7 +58,7 @@ async function load(pass,manual=true){
    if(old)URL.revokeObjectURL(old);
    select('main').hidden=true;select('section').hidden=false;
   }
-  status.textContent='Checked '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  status.textContent='Checks every 15 min · '+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
   if(pass&&get('remember').checked){
    try{await storage(key)}catch{status.textContent='Device storage unavailable'}
   }
@@ -73,3 +73,4 @@ get('refresh').onclick=()=>load('');
 get('lock').onclick=async()=>{try{await storage(null)}catch{alert('Clear site data in this browser to forget the saved key.')}location.reload()};
 storage().then(k=>{if(k&&!key&&!busy){key=k;load('')}else if(!k)needLink()}).catch(needLink);
 setInterval(()=>{if(key&&!document.hidden)load('',false)},900000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&key)load('',false)});
